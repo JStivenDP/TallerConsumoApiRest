@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cliente REST - Habilidades</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 1.5rem; }
+    table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+    th, td { border: 1px solid #ccc; padding: 0.5rem; }
+    th { background: #f0f0f0; text-align: left; }
+    input, button { padding: 0.4rem 0.6rem; margin-right: 0.5rem; }
+  </style>
+</head>
+<body>
+  <h1>Cliente REST - Habilidades</h1>
+  <p>Este cliente consume los endpoints expuestos en <code>/api/habilidades/</code>.</p>
+
+  <section>
+    <h2>1) Listar todas las habilidades (GET /api/habilidades/)</h2>
+    <button id="btn-list">Listar habilidades</button>
+    <table id="table-list" hidden>
+      <thead>
+        <tr><th>ID</th><th>Nombre</th><th>Categoría</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>2) Consultar por ID (GET /api/habilidades/{id}/)</h2>
+    <input id="input-id" type="number" placeholder="ID" min="1" />
+    <button id="btn-get">Buscar</button>
+    <pre id="output-get" style="background:#f8f8f8;padding:1rem;"></pre>
+  </section>
+
+  <section>
+    <h2>3) Crear nueva habilidad (POST /api/habilidades/)</h2>
+    <input id="input-nombre" placeholder="Nombre" />
+    <input id="input-categoria" placeholder="Categoría" />
+    <button id="btn-create">Crear</button>
+    <pre id="output-create" style="background:#f8f8f8;padding:1rem;"></pre>
+  </section>
+
+  <script>
+    const baseUrl = 'http://localhost:8000/api/habilidades/';
+
+    async function handleFetch(url, options = {}) {
+      const res = await fetch(url, options);
+      const data = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, data };
+    }
+
+    document.getElementById('btn-list').addEventListener('click', async () => {
+      const { ok, data } = await handleFetch(baseUrl);
+      const table = document.getElementById('table-list');
+      const tbody = table.querySelector('tbody');
+      tbody.innerHTML = '';
+      if (!ok) {
+        tbody.innerHTML = `<tr><td colspan="3">Error al listar (${data.detail || 'unknown'})</td></tr>`;
+      } else {
+        data.forEach(item => {
+          const row = document.createElement('tr');
+          row.innerHTML = `<td>${item.id_habilidad}</td><td>${item.nombre}</td><td>${item.categoria || ''}</td>`;
+          tbody.appendChild(row);
+        });
+      }
+      table.hidden = false;
+    });
+
+    document.getElementById('btn-get').addEventListener('click', async () => {
+      const id = document.getElementById('input-id').value.trim();
+      const output = document.getElementById('output-get');
+      if (!id) {
+        output.textContent = 'Debe indicar un ID';
+        return;
+      }
+      const { ok, status, data } = await handleFetch(baseUrl + id + '/');
+      output.textContent = ok ? JSON.stringify(data, null, 2) : `Error ${status}: ${JSON.stringify(data)}`;
+    });
+
+    document.getElementById('btn-create').addEventListener('click', async () => {
+      const nombre = document.getElementById('input-nombre').value.trim();
+      const categoria = document.getElementById('input-categoria').value.trim();
+      const output = document.getElementById('output-create');
+      if (!nombre) {
+        output.textContent = 'El campo Nombre es obligatorio';
+        return;
+      }
+      const { ok, status, data } = await handleFetch(baseUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nombre, categoria }),
+      });
+      output.textContent = ok ? `Creado: ${JSON.stringify(data, null, 2)}` : `Error ${status}: ${JSON.stringify(data)}`;
+    });
+  </script>
+</body>
+</html>
